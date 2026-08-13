@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+       <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoL 職業生涯模擬器 v6.5 - 決策擴充深度版</title>
+    <style>
+        :root {
+            --hextech-black: #010a13;
+            --hextech-navy: #091428;
+            --hextech-dark-blue: #0a1428;
+            --hextech-card-bg: #011325;
+            --hextech-gold: #c8aa6e;
+            --hextech-gold-light: #f0e6d2;
+            --hextech-gold-dark: #785a28;
+            --hextech-blue-accent: #005a82;
+            --hextech-teal: #0ac8b9;
+            --hextech-red: #e62020;
+            --border-gold: #c8aa6e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Beaufort for LoL', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--hextech-black);
+            background-image: radial-gradient(circle at center, #091428 0%, #010a13 100%);
+            color: var(--hextech-gold-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 980px;
+            background-color: var(--hextech-dark-blue);
+            border: 2px solid var(--hextech-gold);
+            box-shadow: 0 0 35px rgba(0, 0, 0, 0.9), inset 0 0 15px rgba(200, 170, 110, 0.2);
+            border-radius: 4px;
+            padding: 25px;
+            position: relative;
+        }
+
+        .container::before, .container::after {
+            content: "";
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--hextech-gold);
+        }
+        .container::before { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+        .container::after { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+
+        h1, h2, h3 {
+            color: var(--hextech-gold);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            text-shadow: 0 0 8px rgba(200, 170, 110, 0.4);
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .section { display: none; }
+        .section.active { display: block; }
+
+        .form-group { margin-bottom: 18px; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: var(--hextech-teal);
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--hextech-gold-dark);
+            background-color: #010a13;
+            color: var(--hextech-gold-light);
+            font-size: 15px;
+            border-radius: 2px;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--hextech-gold);
+            box-shadow: 0 0 8px rgba(200, 170, 110, 0.5);
+        }
+
+        .grid-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 10px;
+        }
+
+        .opt-btn {
+            background: linear-gradient(180deg, #1e2328 0%, #010a13 100%);
+            border: 1px solid var(--hextech-gold-dark);
+            color: var(--hextech-gold-light);
+            padding: 10px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .opt-btn:hover, .opt-btn.selected {
+            border-color: var(--hextech-gold);
+            background: linear-gradient(180deg, #1e2837 0%, #005a82 100%);
+            color: #fff;
+            box-shadow: 0 0 10px rgba(0, 200, 255, 0.3);
+        }
+
+        .primary-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(180deg, #1e2328 0%, #785a28 100%);
+            border: 1px solid var(--hextech-gold);
+            color: var(--hextech-gold-light);
+            font-weight: bold;
+            font-size: 16px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            margin-top: 15px;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+
+        .primary-btn:hover {
+            background: linear-gradient(180deg, #785a28 0%, #c8aa6e 100%);
+            color: #000;
+            box-shadow: 0 0 15px rgba(200, 170, 110, 0.6);
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--hextech-gold-dark);
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .stat-card {
+            background: linear-gradient(180deg, #091428 0%, #010a13 100%);
+            padding: 10px;
+            border: 1px solid var(--hextech-gold-dark);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--hextech-gold);
+            margin-top: 4px;
+        }
+
+        .log-box {
+            background-color: #010a13;
+            border: 1px solid var(--hextech-gold-dark);
+            height: 140px;
+            padding: 10px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .log-item {
+            margin-bottom: 6px;
+            border-bottom: 1px solid #1e2328;
+            padding-bottom: 4px;
+        }
+
+        .easter-egg-card {
+            background: linear-gradient(135deg, #1e2328 0%, #2b1810 100%);
+            border: 2px solid #ff4655;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 0 20px rgba(255, 70, 85, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 10px rgba(255, 70, 85, 0.3); }
+            50% { box-shadow: 0 0 25px rgba(255, 70, 85, 0.7); }
+            100% { box-shadow: 0 0 10px rgba(255, 70, 85, 0.3); }
+        }
+
+        .event-card {
+            background: linear-gradient(180deg, #091428 0%, #011325 100%);
+            border: 1px solid var(--hextech-gold);
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .event-title {
+            color: var(--hextech-teal);
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .choice-btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .choice-btn {
+            background: linear-gradient(180deg, #1e2a3a 0%, #0a1428 100%);
+            border: 1px solid var(--hextech-gold-dark);
+            color: #fff;
+            padding: 12px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+        }
+
+        .choice-btn:hover {
+            border-color: var(--hextech-gold);
+            background: linear-gradient(180deg, #005a82 0%, #091428 100%);
+        }
+
+        .choice-hint {
+            font-size: 11px;
+            color: var(--hextech-gold-dark);
+            margin-top: 4px;
+            display: block;
+        }
+
+        .canvas-container {
+            text-align: center;
+            margin-top: 15px;
+            margin-bottom: 15px;
+        }
+
+        canvas {
+            max-width: 100%;
+            border: 2px solid var(--hextech-gold);
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        .trophy-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .trophy-item {
+            background-color: #010a13;
+            padding: 8px 14px;
+            border: 1px solid var(--hextech-gold);
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 1. 角色建立與戰隊選擇 -->
+    <div id="setup-screen" class="section active">
+        <h1>⚡ League of Legends 職業生涯 v6.5</h1>
+        <p style="text-align: center; color: var(--hextech-gold); margin-bottom: 20px; font-size: 13px;">決策庫大擴充．比賽勝負能力獎懲機制．替補突破版</p>
+        
+        <div class="form-group">
+            <label>Summoner ID (選手名稱)：</label>
+            <input type="text" id="player-name" value="FutureRookie">
+        </div>
+
+        <div class="form-group">
+            <label>選擇競賽賽區：</label>
+            <div class="grid-options" id="region-options">
+                <div class="opt-btn selected" data-value="LCK">LCK (韓國賽區)</div>
+                <div class="opt-btn" data-value="LPL">LPL (中國賽區)</div>
+                <div class="opt-btn" data-value="LCP">LCP (亞太賽區)</div>
+                <div class="opt-btn" data-value="LEC">LEC (歐洲賽區)</div>
+                <div class="opt-btn" data-value="LTA">LTA (美洲賽區)</div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>選擇比賽位置：</label>
+            <div class="grid-options" id="role-options">
+                <div class="opt-btn" data-value="Top">上路 (TOP)</div>
+                <div class="opt-btn" data-value="Jungle">打野 (JUG)</div>
+                <div class="opt-btn selected" data-value="Mid">中路 (MID)</div>
+                <div class="opt-btn" data-value="ADC">下路 (ADC)</div>
+                <div class="opt-btn" data-value="Support">輔助 (SUP)</div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>加盟初始戰隊（含獨家彩蛋事件）：</label>
+            <div class="grid-options" id="team-options"></div>
+        </div>
+
+        <button class="primary-btn" onclick="startGame()">簽署戰隊合約 (Lock In)</button>
+    </div>
+
+    <!-- 2. 主遊戲面板 -->
+    <div id="game-screen" class="section">
+        <div class="dashboard-header">
+            <div>
+                <h2 id="display-name" style="margin-bottom:2px; text-align: left;">Player</h2>
+                <span id="display-info" style="color: var(--hextech-teal); font-size: 13px;">LCK | 中路</span>
+            </div>
+            <div style="text-align: right;">
+                <div id="display-age" style="font-size: 18px; font-weight: bold; color: var(--hextech-gold);">18 歲</div>
+                <div id="display-team" style="font-size: 13px; color: #fff;">隊伍：T1</div>
+                <div id="display-status" style="font-size: 12px; color: #ff4655; font-weight: bold;">【替補選手】</div>
+            </div>
+        </div>
+
+        <!-- 屬性面板 -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div style="font-size: 12px; color: var(--hextech-teal);">操作極限</div>
+                <div class="stat-value" id="stat-mechanics">50</div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size: 12px; color: var(--hextech-teal);">大局意識</div>
+                <div class="stat-value" id="stat-macro">48</div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size: 12px; color: var(--hextech-teal);">隊伍默契</div>
+                <div class="stat-value" id="stat-synergy">45</div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size: 12px; color: var(--hextech-teal);">大賽心態</div>
+                <div class="stat-value" id="stat-mentality">52</div>
+            </div>
+            <div class="stat-card" style="border-color: #ff4655;">
+                <div style="font-size: 12px; color: #ff4655;">傷病風險</div>
+                <div class="stat-value" id="stat-injury" style="color: #ff4655;">0%</div>
+            </div>
+            <div class="stat-card" style="border-color: var(--hextech-gold);">
+                <div style="font-size: 12px; color: var(--hextech-gold);">G.O.A.T 積分</div>
+                <div class="stat-value" id="stat-goat">0</div>
+            </div>
+        </div>
+
+        <div class="log-box" id="log-box">
+            <div class="log-item">🏆 18 歲正式登陸職業賽場！初始能力值平均約為 50。</div>
+        </div>
+
+        <!-- 專屬彩蛋事件卡片 -->
+        <div class="easter-egg-card" id="easter-egg-box" style="display: none;">
+            <div style="color: #ff3366; font-weight: bold; font-size: 16px; margin-bottom: 6px;" id="egg-title">🔥 戰隊經典名場面觸發！</div>
+            <div style="color: #f1f5f9; font-size: 13.5px; line-height: 1.5;" id="egg-desc">名場面觸發描述...</div>
+            <button class="primary-btn" style="margin-top: 10px; padding: 8px; font-size: 13px;" onclick="closeEasterEgg()">收下這個名場面經驗</button>
+        </div>
+
+        <!-- 賽事動態畫報 -->
+        <div class="canvas-container" id="canvas-wrapper" style="display: none;">
+            <canvas id="match-canvas" width="600" height="250"></canvas>
+        </div>
+
+        <!-- 決策卡片 -->
+        <div class="event-card" id="interaction-card">
+            <div class="event-title" id="event-title">賽季準備階段</div>
+            <div class="event-desc" id="event-desc">點擊開啟新賽季！</div>
+            <div class="choice-btn-group" id="event-choices">
+                <button class="primary-btn" onclick="nextSeasonPhase()">開啟新賽季</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 退役榮譽殿堂 -->
+    <div id="end-screen" class="section">
+        <h1>🏆 職業生涯終點 - 海克斯榮譽殿堂</h1>
+        <p style="text-align: center; color: var(--hextech-gold); margin-bottom: 20px;">歲月流轉，傳奇永不熄滅。</p>
+
+        <div style="background-color: #010a13; border: 1px solid var(--hextech-gold); padding: 20px; text-align: center; margin-bottom: 20px;">
+            <h2 id="final-rank" style="color: var(--hextech-gold); font-size: 24px;">---</h2>
+            <p id="final-goat-score" style="font-size: 18px; margin-top: 10px;">G.O.A.T 總積分：0</p>
+        </div>
+
+        <div style="background-color: #010a13; border: 1px solid var(--hextech-gold-dark); padding: 15px; margin-bottom: 20px;">
+            <h3 style="text-align: left; font-size: 16px;">生涯冠軍獎盃牆</h3>
+            <div class="trophy-list" id="trophy-container"></div>
+        </div>
+
+        <div style="background-color: #010a13; border: 1px solid var(--hextech-gold-dark); padding: 15px; margin-bottom: 20px;">
+            <h3 style="text-align: left; font-size: 16px;">生涯總結數據</h3>
+            <p id="final-summary-stats" style="line-height: 1.8; color: #d1d5db; font-size: 14px; margin-top: 10px;"></p>
+        </div>
+
+        <button class="primary-btn" onclick="location.reload()">開啟新的職業生涯</button>
+    </div>
+</div>
+
+<script>
+    // 隊伍資料庫
+    const teamsData = {
+        'LCK': [
+            { name: 'T1', diff: '地獄級', starterProb: 0.1 },
+            { name: 'Gen.G', diff: '極高', starterProb: 0.2 },
+            { name: 'DK', diff: '高', starterProb: 0.4 },
+            { name: 'HLE', diff: '高', starterProb: 0.3 },
+            { name: 'KT', diff: '中等', starterProb: 0.6 },
+            { name: 'BRO', diff: '親民', starterProb: 0.85 }
+        ],
+        'LPL': [
+            { name: 'BLG', diff: '極高', starterProb: 0.2 },
+            { name: 'TES', diff: '極高', starterProb: 0.25 },
+            { name: 'WBG', diff: '中等', starterProb: 0.5 },
+            { name: 'JDG', diff: '高', starterProb: 0.35 },
+            { name: 'EDG', diff: '中等', starterProb: 0.6 }
+        ],
+        'LCP': [
+            { name: 'PSG Talon', diff: '中等', starterProb: 0.5 },
+            { name: 'CFO', diff: '較低', starterProb: 0.75 },
+            { name: 'SHG', diff: '親民', starterProb: 0.85 }
+        ],
+        'LEC': [
+            { name: 'G2 Esports', diff: '高', starterProb: 0.3 },
+            { name: 'Fnatic', diff: '中等', starterProb: 0.55 },
+            { name: 'MDK', diff: '較低', starterProb: 0.75 }
+        ],
+        'LTA': [
+            { name: 'TL Honda', diff: '中等', starterProb: 0.5 },
+            { name: 'FlyQuest', diff: '較低', starterProb: 0.7 },
+            { name: 'C9', diff: '中等', starterProb: 0.55 }
+        ]
+    };
+
+    // 彩蛋庫
+    const teamEasterEggs = {
+        'T1': {
+            title: "🥤 T1 名場面：一罐可樂 5 個人分！",
+            desc: "休賽期聚餐 Faker 點了一罐可樂默默分給全隊 5 人。極致的勤儉精神震撼了你！<br><b>【效果】隊伍默契 +15，大賽心態 +8！</b>",
+            apply: (p) => { p.stats.synergy += 15; p.stats.mentality += 8; }
+        },
+        'DK': {
+            title: "📖 DK 名場面：ShowMaker 朗誦卡桑帝聖經！",
+            desc: "『這就是 K'Sante，HP 4700，AR 329...』ShowMaker 在訓練室激情朗誦，充滿快樂空氣！<br><b>【效果】大賽心態 +12，操作極限 +5！</b>",
+            apply: (p) => { p.stats.mentality += 12; p.stats.mechanics += 5; }
+        },
+        'TES': {
+            title: "🗣️ TES 名場面：Karsa 休息室激情開噴！",
+            desc: "『一個賽季練一隻納爾有這麼難嗎？！』怒吼讓你醍醐灌頂，訓練態度提升至極致！<br><b>【效果】大局意識 +12，操作極限 +6！</b>",
+            apply: (p) => { p.stats.macro += 12; p.stats.mechanics += 6; }
+        },
+        'Gen.G': {
+            title: "🤸 Gen.G 名場面：Doran 實況意外摔倒！",
+            desc: "Doran 直播連人帶椅摔倒，笑翻全網，為隊伍帶來了極大的舒壓與放鬆氛圍！<br><b>【效果】大賽心態 +15，隊伍默契 +5！</b>",
+            apply: (p) => { p.stats.mentality += 15; p.stats.synergy += 5; }
+        },
+        'WBG': {
+            title: "🕺 WBG 名場面：小虎邀請你拍攝搖擺手指舞！",
+            desc: "小虎傳授你最道地的『搖擺手指舞』！短影片迅速衝上熱搜，心態大為提升！<br><b>【效果】G.O.A.T 積分 +20，大賽心態 +6！</b>",
+            apply: (p) => { p.goatPoints += 20; p.stats.mentality += 6; }
+        },
+        'PSG Talon': {
+            title: "🍟 PSG 名場面：美食派對與港式奶茶！",
+            desc: "隊伍在大賽前夕舉辦美食派對，吃飽喝足後的你信心倍增！<br><b>【效果】大賽心態 +10，隊伍默契 +10！</b>",
+            apply: (p) => { p.stats.mentality += 10; p.stats.synergy += 10; }
+        },
+        'G2 Esports': {
+            title: "🤡 G2 名場面：推特整點迷因大發射！",
+            desc: "隊友們帶著你一起在推特發文嘲諷全世界對手，騷操作讓全隊放開壓力！<br><b>【效果】操作極限 +8，大賽心態 +10！</b>",
+            apply: (p) => { p.stats.mechanics += 8; p.stats.mentality += 10; }
+        }
+    };
+
+    // ------------------- 各比賽 10 個獨特決策庫 ------------------- //
+    const firstStandPool = [
+        { text: "【1級極限對拼】閃現前衝強行單殺對手！", focus: "mechanics", bonus: 10, hint: "極致操作 (失敗扣操作)" },
+        { text: "【野區侵略】配合打野1級反野，奠定前中期優勢", focus: "macro", bonus: 8, hint: "意識營運 (失敗扣默契)" },
+        { text: "【穩健放塔】放棄前排防禦塔，換取雙核心的發育", focus: "mentality", bonus: 6, hint: "心態抗壓 (失敗扣心態)" },
+        { text: "【預測閃現】開局Blind-Pick冷門英雄打亂敵方戰術", focus: "macro", bonus: 9, hint: "出其不意 (失敗扣大局觀)" },
+        { text: "【強行越塔】四人包下，將優勢擴大至雙人路", focus: "synergy", bonus: 10, hint: "團隊配合 (失敗扣默契)" },
+        { text: "【極限金身】關鍵團戰開金身吸引全部火力", focus: "mechanics", bonus: 11, hint: "反應拉滿 (失敗扣操作)" },
+        { text: "【邊線牽制】分推拉扯，強行拖延敵方節奏", focus: "macro", bonus: 7, hint: "單帶策略 (失敗扣大局觀)" },
+        { text: "【心態動員】喊話鼓舞全隊士氣，逆風絕不氣餒", focus: "mentality", bonus: 8, hint: "心態激勵 (失敗扣心態)" },
+        { text: "【視野壓制】佈局大龍視野，誘騙對手進攻並反打", focus: "macro", bonus: 9, hint: "視野戰術 (失敗扣大局觀)" },
+        { text: "【生死拼重擊】拼死強偷關鍵峽谷先鋒！", focus: "mechanics", bonus: 12, hint: "高風險決策 (失敗扣心態)" }
+    ];
+
+    const msiPool = [
+        { text: "【版本霸主強鎖】強行選出版本 T0 英雄正面對決", focus: "mechanics", bonus: 9, hint: "硬實力碰撞" },
+        { text: "【隊長語音喊話】『聽我指揮，這波龍坑一波推平！』", focus: "synergy", bonus: 10, hint: "團隊默契考驗" },
+        { text: "【4-1 邊線分推】利用個人優勢將敵方二人牽制在邊線", focus: "macro", bonus: 8, hint: "單帶牽制" },
+        { text: "【偷家拉扯】利用 TP 繞後偷襲主堡，給予致命一擊", focus: "macro", bonus: 12, hint: "智商壓制" },
+        { text: "【換路戰術】開局實施換路戰術，避開敵方強勢期", focus: "macro", bonus: 7, hint: "戰術BP" },
+        { text: "【捨身開團】肉身開團吸收對手所有第一波技能", focus: "synergy", bonus: 9, hint: "團隊犧牲" },
+        { text: "【高地死守】高地塔下進行極致反手防守戰", focus: "mentality", bonus: 10, hint: "強大心理" },
+        { text: "【河道會戰】以絕妙走位在小龍坑開出完美團戰", focus: "mechanics", bonus: 11, hint: "走位極限" },
+        { text: "【速推節奏】放棄野區，全力推進中路塔", focus: "macro", bonus: 8, hint: "進攻節奏" },
+        { text: "【穩住大局】面對敵方嘲諷保持冷靜，尋找反擊契機", focus: "mentality", bonus: 9, hint: "抗壓心理" }
+    ];
+
+    const worldsPool = [
+        { text: "【世界賽黑科技】掏出秘密武器英雄反制對手", focus: "macro", bonus: 11, hint: "黑科技戰術" },
+        { text: "【五人極限團戰】拉滿操作，拉扯敵方後排爆發", focus: "mechanics", bonus: 12, hint: "極致操作" },
+        { text: "【大龍絕命拼重擊】爆發技能拼重擊偷取關鍵大龍！", focus: "mechanics", bonus: 13, hint: "逆風翻盤關鍵" },
+        { text: "【兵線營造】提前三分鐘控好三路大後期兵線", focus: "macro", bonus: 8, hint: "營運觀念" },
+        { text: "【絕對專注】屏息凝神，絕不做出任何貪婪決策", focus: "mentality", bonus: 10, hint: "大賽心態" },
+        { text: "【野區圍剿】配合打野於對方紅 Buff 區打出破口", focus: "synergy", bonus: 9, hint: "野區聯動" },
+        { text: "【閃現開團】不給對方反應時間，直接閃現強開敵方核心", focus: "mechanics", bonus: 11, hint: "果斷開團" },
+        { text: "【極限拉扯】在遠古巨龍坑進行漫長的三分鐘拉扯戰", focus: "mentality", bonus: 9, hint: "耐力與專注" },
+        { text: "【主堡攻防】在主堡僅剩100血時打出奇蹟反滅對手", focus: "mechanics", bonus: 14, hint: "奇蹟團戰" },
+        { text: "【終極指揮】『不用管我，直接點掉主堡勝利屬於我們！』", focus: "synergy", bonus: 10, hint: "勝利執念" }
+    ];
+
+    // 休賽期 6 個決策庫
+    const offSeasonPool = [
+        { name: "🏋️ 高強度魔鬼特訓", desc: "操作 +8，大局觀 +5，傷病風險 +10%", apply: (p) => { p.stats.mechanics += 8; p.stats.macro += 5; p.injury += 10; } },
+        { name: "🏥 專業復健理療", desc: "傷病風險 -25%，大賽心態 +5", apply: (p) => { p.injury = Math.max(0, p.injury - 25); p.stats.mentality += 5; } },
+        { name: "🏖️ 團隊海外旅遊", desc: "隊伍默契 +15，大賽心態 +6", apply: (p) => { p.stats.synergy += 15; p.stats.mentality += 6; } },
+        { name: "📹 實況經營與粉絲互動", desc: "G.O.A.T 積分 +25，大賽心態 +5，操作 -2", apply: (p) => { p.goatPoints += 25; p.stats.mentality += 5; p.stats.mechanics = Math.max(10, p.stats.mechanics - 2); } },
+        { name: "🔥 韓服高壓雙排衝分", desc: "操作 +6，隊伍默契 +8，傷病風險 +5%", apply: (p) => { p.stats.mechanics += 6; p.stats.synergy += 8; p.injury += 5; } },
+        { name: "🧘 心靈輔導與研討會", desc: "大賽心態 +12，大局觀 +6，傷病風險 -5%", apply: (p) => { p.stats.mentality += 12; p.stats.macro += 6; p.injury = Math.max(0, p.injury - 5); } }
+    ];
+
+    // 遊戲狀態
+    let player = {
+        name: "FutureRookie",
+        region: "LCK",
+        role: "Mid",
+        team: "T1",
+        starterProb: 0.1,
+        isStarter: false,
+        benchYears: 0,
+        age: 18,
+        injury: 0,
+        stats: { mechanics: 52, macro: 48, synergy: 45, mentality: 50 },
+        goatPoints: 0,
+        trophies: { firstStand: 0, msi: 0, worlds: 0, mvp: 0 },
+        easterEggTriggered: false
+    };
+
+    // UI 選項事件綁定
+    document.querySelectorAll('#region-options .opt-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('#region-options .opt-btn').forEach(b => b.classList.remove('selected'));
+            this.classList.add('selected');
+            player.region = this.dataset.value;
+            renderTeams();
+        });
+    });
+
+    document.querySelectorAll('#role-options .opt-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('#role-options .opt-btn').forEach(b => b.classList.remove('selected'));
+            this.classList.add('selected');
+            player.role = this.dataset.value;
+        });
+    });
+
+    function renderTeams() {
+        const teamContainer = document.getElementById('team-options');
+        teamContainer.innerHTML = "";
+        const list = teamsData[player.region] || [];
+        
+        list.forEach((t, idx) => {
+            const btn = document.createElement('div');
+            btn.className = `opt-btn ${idx === 0 ? 'selected' : ''}`;
+            btn.dataset.value = t.name;
+            btn.dataset.prob = t.starterProb;
+            btn.innerHTML = `<b>${t.name}</b><br><span style="font-size:10px; color:#aaa;">先發競爭: ${t.diff}</span>`;
+            
+            if (idx === 0) {
+                player.team = t.name;
+                player.starterProb = t.starterProb;
+            }
+
+            btn.onclick = function() {
+                document.querySelectorAll('#team-options .opt-btn').forEach(b => b.classList.remove('selected'));
+                this.classList.add('selected');
+                player.team = this.dataset.value;
+                player.starterProb = parseFloat(this.dataset.prob);
+            };
+            teamContainer.appendChild(btn);
+        });
+    }
+
+    renderTeams();
+
+    function startGame() {
+        const nameInput = document.getElementById('player-name').value.trim();
+        if (nameInput) player.name = nameInput;
+
+        document.getElementById('setup-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
+
+        checkStartingStatus();
+        updateDashboard();
+        showSeasonStart();
+    }
+
+    function checkStartingStatus() {
+        let avgStat = (player.stats.mechanics + player.stats.macro + player.stats.synergy) / 3;
+        if (avgStat >= 68) {
+            player.isStarter = true;
+            addLog(`🌟 你的實力過人（平均能力: ${Math.round(avgStat)}），<b>${player.team}</b> 決定直接將你提拔為先發主將！`);
+            return;
+        }
+
+        if (player.team === 'T1' && player.role === 'Mid' && player.age === 18) {
+            player.isStarter = false;
+            player.benchYears++;
+            addLog("⚠️ <b>【Faker 的傳奇牆】</b> 由於 Faker 無可撼動的地位，首個賽季你確定成為替補。");
+            return;
+        }
+
+        let baseChance = player.starterProb;
+        if (avgStat > 60) baseChance += 0.25;
+
+        player.isStarter = Math.random() < baseChance;
+        if (!player.isStarter) {
+            player.benchYears++;
+            addLog(`⚠️ 隊內競爭激烈，第 ${player.age - 17} 賽季你在 <b>${player.team}</b> 擔任替補。`);
+        } else {
+            addLog(`✨ 恭喜！你成功爭取到 <b>${player.team}</b> 的先發席位！`);
+        }
+    }
+
+    function updateDashboard() {
+        document.getElementById('display-name').innerText = player.name;
+        document.getElementById('display-info').innerText = `${player.region} | ${player.role}`;
+        document.getElementById('display-age').innerText = `${player.age} 歲`;
+        document.getElementById('display-team').innerText = `隊伍：${player.team}`;
+        
+        const statusElem = document.getElementById('display-status');
+        if (player.isStarter) {
+            statusElem.innerText = "【先發選手】";
+            statusElem.style.color = "#0ac8b9";
+        } else {
+            statusElem.innerText = "【替補選手】";
+            statusElem.style.color = "#e62020";
+        }
+
+        document.getElementById('stat-mechanics').innerText = Math.round(player.stats.mechanics);
+        document.getElementById('stat-macro').innerText = Math.round(player.stats.macro);
+        document.getElementById('stat-synergy').innerText = Math.round(player.stats.synergy);
+        document.getElementById('stat-mentality').innerText = Math.round(player.stats.mentality);
+        document.getElementById('stat-injury').innerText = `${player.injury}%`;
+        document.getElementById('stat-goat').innerText = player.goatPoints;
+    }
+
+    function addLog(text) {
+        const logBox = document.getElementById('log-box');
+        const div = document.createElement('div');
+        div.className = 'log-item';
+        div.innerHTML = text;
+        logBox.insertBefore(div, logBox.firstChild);
+    }
+
+    function checkEasterEgg() {
+        if (player.easterEggTriggered) return;
+        if (Math.random() < 0.4 && teamEasterEggs[player.team]) {
+            player.easterEggTriggered = true;
+            const egg = teamEasterEggs[player.team];
+            document.getElementById('egg-title').innerText = egg.title;
+            document.getElementById('egg-desc').innerHTML = egg.desc;
+            egg.apply(player);
+            document.getElementById('easter-egg-box').style.display = "block";
+            updateDashboard();
+            addLog(`🔥 <b>【彩蛋爆發】</b> 觸發了 ${player.team} 的名場面事件！`);
+        }
+    }
+
+    function closeEasterEgg() {
+        document.getElementById('easter-egg-box').style.display = "none";
+    }
+
+    function generateMatchImage(isWin, matchName) {
+        const wrapper = document.getElementById('canvas-wrapper');
+        const canvas = document.getElementById('match-canvas');
+        const ctx = canvas.getContext('2d');
+        wrapper.style.display = "block";
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let randomHue = Math.floor(Math.random() * 360);
+
+        if (isWin) {
+            let grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            grad.addColorStop(0, `hsl(${randomHue}, 80%, 12%)`);
+            grad.addColorStop(1, '#010a13');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "rgba(200, 170, 110, 0.2)";
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(0, canvas.height);
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.fill();
+
+            ctx.fillStyle = "#c8aa6e";
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, 90, 28, 0, Math.PI, false);
+            ctx.fillRect(canvas.width / 2 - 18, 50, 36, 40);
+            ctx.fillRect(canvas.width / 2 - 8, 115, 16, 25);
+            ctx.fillRect(canvas.width / 2 - 25, 140, 50, 8);
+            ctx.fill();
+
+            for (let i = 0; i < 35; i++) {
+                ctx.fillStyle = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                ctx.fillRect(Math.random() * canvas.width, Math.random() * canvas.height, 4, 4);
+            }
+
+            ctx.fillStyle = "#f0e6d2";
+            ctx.font = "bold 22px Beaufort for LoL, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`VICTORY! ${matchName}`, canvas.width / 2, 185);
+
+            ctx.fillStyle = "#c8aa6e";
+            ctx.font = "14px sans-serif";
+            ctx.fillText(`${player.name} (${player.team}) 登頂榮耀之巔！`, canvas.width / 2, 215);
+
+        } else {
+            let grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, '#091428');
+            grad.addColorStop(1, '#010a13');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "rgba(230, 32, 32, 0.1)";
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2 - 60, canvas.height);
+            ctx.lineTo(canvas.width / 2 + 60, canvas.height);
+            ctx.fill();
+
+            ctx.fillStyle = "#1e2328";
+            ctx.fillRect(canvas.width / 2 - 30, 120, 60, 35);
+            ctx.fillStyle = "#5b5a56";
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, 110, 16, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#a09b8c";
+            ctx.font = "bold 20px Beaufort for LoL, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`DEFEAT - ${matchName}`, canvas.width / 2, 185);
+
+            ctx.fillStyle = "#e62020";
+            ctx.font = "13px sans-serif";
+            ctx.fillText(`${player.name} 遺憾埋頭泣不成聲...`, canvas.width / 2, 215);
+        }
+    }
+
+    // 計算比賽勝負 + 動態能力獎懲
+    function calcMatchOutcomeAndApplyStats(option, matchName) {
+        let base = (player.stats[option.focus] * 0.4) + (player.stats.synergy * 0.3) + (player.stats.mentality * 0.3);
+        base += option.bonus;
+        base -= (player.injury * 0.2); 
+        let randomFactor = (Math.random() * 26) - 13;
+        let isWin = (base + randomFactor) > 74;
+
+        if (isWin) {
+            // 奪冠成功：相應能力 +3 ~ +5，大賽心態 +4，傷病風險降低 3%
+            let gain = Math.floor(Math.random() * 3) + 3;
+            player.stats[option.focus] += gain;
+            player.stats.mentality += 4;
+            player.injury = Math.max(0, player.injury - 3);
+            addLog(`📈 <b>【比賽勝利加成】</b> 奪冠激勵！${option.focus} +${gain}，大賽心態 +4！`);
+        } else {
+            // 遺憾失利：相應能力 -2 ~ -4，大賽心態 -3，傷病風險增加 4%
+            let loss = Math.floor(Math.random() * 3) + 2;
+            player.stats[option.focus] = Math.max(10, player.stats[option.focus] - loss);
+            player.stats.mentality = Math.max(10, player.stats.mentality - 3);
+            player.injury += 4;
+            addLog(`📉 <b>【比賽失利懲罰】</b> 遺憾失利！${option.focus} -${loss}，大賽心態 -3，傷病風險 +4%`);
+        }
+
+        return isWin;
+    }
+
+    function showSeasonStart() {
+        document.getElementById('canvas-wrapper').style.display = "none";
+        let careerYears = player.age - 17;
+
+        if (player.injury >= 80) {
+            addLog("🚑 傷病過於嚴重，醫生強烈建議你立刻退役。");
+            endCareer();
+            return;
+        }
+
+        if (careerYears >= 6) {
+            let retireChance = (careerYears - 5) * 0.18 + (player.injury / 200);
+            if (careerYears >= 11 || Math.random() < retireChance) {
+                endCareer();
+                return;
+            }
+        }
+
+        if (player.age > 24) {
+            player.stats.mechanics -= Math.random() * 1.5;
+            player.stats.macro += Math.random() * 2 + 1;
+        } else {
+            player.stats.mechanics += Math.random() * 2 + 1;
+            player.stats.macro += Math.random() * 2 + 1;
+        }
+
+        updateDashboard();
+        document.getElementById('event-title').innerText = `第 ${careerYears} 年賽季開幕 (${player.age} 歲)`;
+
+        if (!player.isStarter) {
+            document.getElementById('event-desc').innerText = `你目前在 ${player.team} 擔任替補。請選擇你本賽季的應對策略：`;
+            const choicesDiv = document.getElementById('event-choices');
+            choicesDiv.innerHTML = "";
+
+            const b1 = document.createElement('button');
+            b1.className = 'choice-btn';
+            b1.innerHTML = `<b>【訓練賽拼盡全力】爆發極限，爭取季中篡位先發</b><span class="choice-hint">45% 機率直接將先發擠下台！(傷病風險 +15%)</span>`;
+            b1.onclick = () => {
+                player.injury += 15;
+                if (Math.random() < 0.45) {
+                    player.isStarter = true;
+                    player.benchYears = 0;
+                    addLog(`🔥 <b>【爭取成功】</b> 你在訓練賽打出無敵表現，教練組宣佈你升為<b>正式先發</b>！`);
+                    updateDashboard();
+                    startFirstStand();
+                } else {
+                    addLog(`💔 雖然你表現出色，但戰隊依然選擇信任老將先發。`);
+                    updateDashboard();
+                    showBenchSeasonEnd();
+                }
+            };
+
+            const b2 = document.createElement('button');
+            b2.className = 'choice-btn';
+            b2.innerHTML = `<b>【沉澱自主訓練】穩紮穩打提升個人基礎能力</b><span class="choice-hint">操作 +6，大局觀 +6，傷病風險 -5%</span>`;
+            b2.onclick = () => {
+                player.stats.mechanics += 6;
+                player.stats.macro += 6;
+                player.injury = Math.max(0, player.injury - 5);
+                addLog(`📖 替補期間你埋頭苦練，個人能力獲得顯著提升。`);
+                updateDashboard();
+                showBenchSeasonEnd();
+            };
+
+            choicesDiv.appendChild(b1);
+            choicesDiv.appendChild(b2);
+
+        } else {
+            document.getElementById('event-desc').innerText = `你作為 ${player.team} 的先發主將，即將全力衝擊 First Stand、MSI 與 世界大賽 (Worlds)！`;
+            const choicesDiv = document.getElementById('event-choices');
+            choicesDiv.innerHTML = `<button class="primary-btn" onclick="startFirstStand()">代表隊伍出戰 First Stand</button>`;
+        }
+    }
+
+    function showBenchSeasonEnd() {
+        document.getElementById('event-title').innerText = "替補賽季結束";
+        document.getElementById('event-desc').innerText = "坐在板凳上看完了整個賽季，休賽期即將到來：";
+        const choicesDiv = document.getElementById('event-choices');
+        choicesDiv.innerHTML = `<button class="primary-btn" onclick="startOffSeason()">進入休賽期與轉會市場</button>`;
+    }
+
+    // 隨機從陣列中抽取 N 個不重複元素
+    function getRandomSubarray(arr, size) {
+        let shuffled = arr.slice(0), i = arr.length, min = i - size, temp, index;
+        while (i-- > min) {
+            index = Math.floor((i + 1) * Math.random());
+            temp = shuffled[index];
+            shuffled[index] = shuffled[i];
+            shuffled[i] = temp;
+        }
+        return shuffled.slice(min);
+    }
+
+    // 1. First Stand 賽事
+    function startFirstStand() {
+        document.getElementById('event-title').innerText = "🥊 First Stand 第一站國際賽";
+        document.getElementById('event-desc').innerText = "國際賽生死關頭，請選取你的決策：";
+
+        const choicesDiv = document.getElementById('event-choices');
+        choicesDiv.innerHTML = "";
+
+        // 從 10 個選項中隨機抽取 3 個呈現
+        const selectedChoices = getRandomSubarray(firstStandPool, 3);
+
+        selectedChoices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.innerHTML = `<b>${c.text}</b><span class="choice-hint">${c.hint}</span>`;
+            btn.onclick = () => {
+                let win = calcMatchOutcomeAndApplyStats(c, "First Stand 國際賽");
+                generateMatchImage(win, "First Stand 國際賽");
+                if (win) {
+                    player.trophies.firstStand++;
+                    player.goatPoints += 30;
+                    addLog(`🏆 抉擇成功！奪得 <b>First Stand 國際賽總冠軍</b>！`);
+                } else {
+                    addLog(`💔 抉擇失誤，First Stand 屈居亞軍。`);
+                }
+                updateDashboard();
+                showNextMatchButton(startMSI, "前往 MSI 季中邀請賽");
+            };
+            choicesDiv.appendChild(btn);
+        });
+    }
+
+    // 2. MSI 賽事
+    function startMSI() {
+        document.getElementById('event-title').innerText = "🌍 MSI 季中邀請賽";
+        document.getElementById('event-desc').innerText = "MSI 總決賽關鍵團戰，請選取你的決策：";
+
+        const choicesDiv = document.getElementById('event-choices');
+        choicesDiv.innerHTML = "";
+
+        const selectedChoices = getRandomSubarray(msiPool, 3);
+
+        selectedChoices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.innerHTML = `<b>${c.text}</b><span class="choice-hint">${c.hint}</span>`;
+            btn.onclick = () => {
+                let win = calcMatchOutcomeAndApplyStats(c, "MSI 季中邀請賽");
+                generateMatchImage(win, "MSI 季中邀請賽");
+                if (win) {
+                    player.trophies.msi++;
+                    player.goatPoints += 45;
+                    addLog(`🌟 捧起 <b>MSI 季中邀請賽總冠軍</b>！`);
+                } else {
+                    addLog(`😭 團戰慘敗，MSI 止步總決賽。`);
+                }
+                updateDashboard();
+                showNextMatchButton(startWorlds, "挺進 S 賽世界大賽 (Worlds)");
+            };
+            choicesDiv.appendChild(btn);
+        });
+    }
+
+    // 3. Worlds 世界大賽
+    function startWorlds() {
+        document.getElementById('event-title').innerText = "👑 S 賽世界總決賽 (Worlds)";
+        document.getElementById('event-desc').innerText = "最高殿堂的巔峰決戰！生死一搏：";
+
+        const choicesDiv = document.getElementById('event-choices');
+        choicesDiv.innerHTML = "";
+
+        const selectedChoices = getRandomSubarray(worldsPool, 3);
+
+        selectedChoices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.innerHTML = `<b>${c.text}</b><span class="choice-hint">${c.hint}</span>`;
+            btn.onclick = () => {
+                let win = calcMatchOutcomeAndApplyStats(c, "S 賽世界總決賽");
+                generateMatchImage(win, "S 賽世界總決賽");
+                if (win) {
+                    player.trophies.worlds++;
+                    player.trophies.mvp++;
+                    player.goatPoints += 130;
+                    addLog(`👑 <b>【金色雨落下】勇奪 S 賽世界總冠軍！榮獲 FMVP 榮譽！</b>`);
+                } else {
+                    addLog(`💔 棋差一戰，世界大賽遺憾榮獲亞軍。`);
+                }
+                updateDashboard();
+                showNextMatchButton(startOffSeason, "進入休賽期與轉會期");
+            };
+            choicesDiv.appendChild(btn);
+        });
+    }
+
+    function showNextMatchButton(nextFunc, label) {
+        const choicesDiv = document.getElementById('event-choices');
+        choicesDiv.innerHTML = `<button class="primary-btn" onclick="continueStory()">${label}</button>`;
+        window.nextStepFunc = nextFunc;
+    }
+
+    function continueStory() {
+        document.getElementById('canvas-wrapper').style.display = "none";
+        if (window.nextStepFunc) window.nextStepFunc();
+    }
+
+    // 4. 休賽期活動（6 個選項隨機抽 3 個顯示）
+    function startOffSeason() {
+        document.getElementById('canvas-wrapper').style.display = "none";
+        document.getElementById('event-title').innerText = `休賽期理療與培訓 (${player.age} 歲)`;
+        document.getElementById('event-desc').innerText = "請選擇休賽期特別安排（共 6 種規劃庫）：";
+
+        checkEasterEgg();
+
+        const choicesDiv = document.getElementById('event-choices');
+        choicesDiv.innerHTML = "";
+
+        const selectedOffChoices = getRandomSubarray(offSeasonPool, 3);
+
+        selectedOffChoices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.innerHTML = `<b>${c.name}</b><span class="choice-hint">${c.desc}</span>`;
+            btn.onclick = () => {
+                c.apply(player);
+                addLog(`🎯 完成休賽期安排【${c.name}】。`);
+                updateDashboard();
+                showTransferOptions();
+            };
+            choicesDiv.appendChild(btn);
+        });
+    }
+
+    // 轉會期決策
+    function showTransferOptions() {
+        document.getElementById('event-title').innerText = "轉會期與合約決策";
+        const choicesDiv = document.getElementById('event-choices');
+        choicesDiv.innerHTML = "";
+
+        if (player.team === 'T1' && player.role === 'Mid' && !player.isStarter) {
+            document.getElementById('event-desc').innerHTML = "🚨 <b>【管理層通知】</b> 由於 Faker 確定續約，你若繼續留隊將繼續擔任替補！";
+
+            const b1 = document.createElement('button');
+            b1.className = 'choice-btn';
+            b1.innerHTML = `<b>選項 A：【主動轉會】加盟 KT / DK / Hanwha</b><span class="choice-hint">離開 T1，前往其他強隊直接鎖定先發席位！</span>`;
+            b1.onclick = () => {
+                player.team = "KT";
+                player.isStarter = true;
+                player.benchYears = 0;
+                addLog(`🔄 你宣佈離開 T1 加盟 <b>${player.team}</b>，並鎖定先發中路！`);
+                advanceYear();
+            };
+
+            const b2 = document.createElement('button');
+            b2.className = 'choice-btn';
+            b2.innerHTML = `<b>選項 B：【轉型發展】留在 T1 轉型為上路 (TOP)</b><span class="choice-hint">轉打上路，與 Faker 並肩作戰，直接獲得先發！</span>`;
+            b2.onclick = () => {
+                player.role = "Top";
+                player.isStarter = true;
+                player.benchYears = 0;
+                addLog(`轉型成功！你改打 <b>上路 (TOP)</b>，留在 T1 成為先發！`);
+                advanceYear();
+            };
+
+            const b3 = document.createElement('button');
+            b3.className = 'choice-btn';
+            b3.innerHTML = `<b>選項 C：【堅守板凳】繼續留在 T1 當 Faker 替補</b><span class="choice-hint">隊伍默契 +15，等待未來的機會。</span>`;
+            b3.onclick = () => {
+                player.stats.synergy += 15;
+                addLog(`📝 你選擇繼續留在 T1 擔任替補。`);
+                advanceYear();
+            };
+
+            choicesDiv.appendChild(b1);
+            choicesDiv.appendChild(b2);
+            choicesDiv.appendChild(b3);
+            return;
+        }
+
+        document.getElementById('event-desc').innerText = "請選擇下個賽季的加盟戰隊：";
+
+        const btnStay = document.createElement('button');
+        btnStay.className = 'choice-btn';
+        btnStay.innerHTML = `<b>選項 A：【續約】留在 ${player.team}</b><span class="choice-hint">💡 默契 +12，穩定發育。</span>`;
+        btnStay.onclick = () => {
+            player.stats.synergy += 12;
+            addLog(`📝 你選擇與 <b>${player.team}</b> 續約！`);
+            advanceYear();
+        };
+
+        let availableTeams = Object.keys(teamsData).flatMap(r => teamsData[r]).filter(t => t.name !== player.team);
+        let randomTeam1 = availableTeams[Math.floor(Math.random() * availableTeams.length)];
+        let randomTeam2 = availableTeams[Math.floor(Math.random() * availableTeams.length)];
+
+        const btnTransfer1 = document.createElement('button');
+        btnTransfer1.className = 'choice-btn';
+        btnTransfer1.innerHTML = `<b>選項 B：【跳槽】加盟 ${randomTeam1.name}</b><span class="choice-hint">💡 承諾提供【100% 先發】保證！</span>`;
+        btnTransfer1.onclick = () => {
+            player.team = randomTeam1.name;
+            player.isStarter = true;
+            player.benchYears = 0;
+            player.stats.synergy = 50;
+            addLog(`✈️ 轉會成功！你加盟了 <b>${player.team}</b> 並確定成為先發！`);
+            advanceYear();
+        };
+
+        const btnTransfer2 = document.createElement('button');
+        btnTransfer2.className = 'choice-btn';
+        btnTransfer2.innerHTML = `<b>選項 C：【挑戰】加盟 ${randomTeam2.name}</b><span class="choice-hint">💡 高薪簽約，默契重置為 50。</span>`;
+        btnTransfer2.onclick = () => {
+            player.team = randomTeam2.name;
+            player.stats.synergy = 50;
+            checkStartingStatus();
+            addLog(`✈️ 轉會成功！你加盟了 <b>${player.team}</b>！`);
+            advanceYear();
+        };
+
+        choicesDiv.appendChild(btnStay);
+        choicesDiv.appendChild(btnTransfer1);
+        choicesDiv.appendChild(btnTransfer2);
+    }
+
+    function advanceYear() {
+        player.age++;
+        showSeasonStart();
+    }
+
+    // 5. 退役榮譽殿堂
+    function endCareer() {
+        document.getElementById('game-screen').classList.remove('active');
+        document.getElementById('end-screen').classList.add('active');
+
+        document.getElementById('final-goat-score').innerText = `G.O.A.T 總積分：${player.goatPoints}`;
+
+        const container = document.getElementById('trophy-container');
+        container.innerHTML = `
+            <div class="trophy-item">🥇 First Stand 冠軍：${player.trophies.firstStand} 次</div>
+            <div class="trophy-item">🌟 MSI 季中賽冠軍：${player.trophies.msi} 次</div>
+            <div class="trophy-item">👑 S 賽世界總冠軍：${player.trophies.worlds} 次</div>
+            <div class="trophy-item">⭐ FMVP 榮譽：${player.trophies.mvp} 次</div>
+        `;
+
+        let rank = "";
+        let pts = player.goatPoints;
+
+        if (player.trophies.worlds >= 6 || pts >= 1000) {
+            rank = "🐐 神級 (G.O.A.T - 比肩 Faker 的英雄聯盟之神)";
+        } else if (player.trophies.worlds >= 3 || pts >= 500) {
+            rank = "🌟 傳奇巨星 (Hall of Fame 名人堂)";
+        } else if (player.trophies.msi >= 1 || player.trophies.firstStand >= 2 || pts >= 300) {
+            rank = "🔥 頂級國際巨星 (Global Superstar)";
+        } else if (pts >= 100) {
+            rank = "🛡️ 兢兢業業的老將 (Veteran Player)";
+        } else {
+            rank = "📦 匆匆過客 (Short Career)";
+        }
+
+        document.getElementById('final-rank').innerText = rank;
+
+        const totalYears = player.age - 18;
+        document.getElementById('final-summary-stats').innerHTML = `
+            <b>選手 ID：</b> ${player.name}<br>
+            <b>職業生涯總長：</b> ${totalYears} 年 (退役年齡：${player.age} 歲)<br>
+            <b>最終效力隊伍：</b> ${player.team}<br>
+            <b>位置與賽區：</b> ${player.role} (${player.region})<br>
+            <b>最終能力：</b> 操作 [${Math.round(player.stats.mechanics)}] | 意識 [${Math.round(player.stats.macro)}] | 默契 [${Math.round(player.stats.synergy)}] | 心態 [${Math.round(player.stats.mentality)}]<br><br>
+            <b>生涯評語：</b> 你經歷了 ${totalYears} 年的職業征程，這段充滿挑戰與彩蛋名場面的職業故事將永遠留存在電競史冊中！
+        `;
+    }
+</script>
+</body>
+</html>
